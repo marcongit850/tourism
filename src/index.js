@@ -245,7 +245,7 @@ const EXTRA_CSS = `
         line-height: 1.5;
       }
       .coming { max-width: 44rem; margin-top: 18px; font-size: 16px; line-height: 1.55; }
-      #mission, #priorities, #who, #why, #why-we-exist {
+      #mission, #priorities, #who, #why, #why-we-exist, #our-why {
         scroll-margin-top: calc(var(--header-height) + 18px);
       }
       .why-exist {
@@ -279,12 +279,54 @@ const EXTRA_CSS = `
         max-width: 18em;
         line-height: 1.08;
       }
+      .article-copy .prose h1 {
+        line-height: 1.08;
+        text-wrap: balance;
+        overflow-wrap: break-word;
+      }
+      .article-copy .prose h2 {
+        margin: 36px 0 16px;
+        font-size: 28px;
+        line-height: 1.2;
+        text-wrap: balance;
+        overflow-wrap: break-word;
+      }
       .article-copy .prose p {
         margin: 0 0 18px;
         font-size: 18px;
         line-height: 1.6;
       }
+      .article-copy .prose .pull-quote {
+        margin: 28px 0;
+        padding: 2px 0 2px 18px;
+        border-left: 3px solid var(--gold);
+        font-size: 1.06em;
+        line-height: 1.45;
+      }
+      .article-copy .prose ul {
+        margin: 0 0 22px;
+        padding: 0 0 0 1.2em;
+      }
+      .article-copy .prose li {
+        margin: 0 0 10px;
+        font-size: 18px;
+        line-height: 1.6;
+      }
       .article-copy .prose strong { font-weight: 700; }
+      .article-cta-block {
+        margin-top: 44px;
+        padding-top: 32px;
+        border-top: 2px solid var(--gold);
+      }
+      .article-cta-block h2 {
+        margin: 0 0 16px;
+        font-size: 28px;
+        letter-spacing: 0.04em;
+      }
+      .article-cta-block .cta-tagline {
+        margin: 8px 0 0;
+        font-size: 1.05em;
+      }
       .article-copy .prose em {
         font-style: italic;
         font-synthesis: style;
@@ -295,9 +337,19 @@ const EXTRA_CSS = `
         text-decoration-thickness: 2px;
         text-underline-offset: 3px;
       }
-      .apply-copy > p.article-cta { margin: 36px 0 0; }
+      .apply-copy > p.article-cta,
+      .article-cta-block .article-cta { margin: 28px 0 0; }
       @media (max-width: 380px) {
-        .why-exist h2 { font-size: 32px; }
+        .why-exist h2 { font-size: 32px; overflow-wrap: break-word; text-wrap: balance; }
+        .article-copy .prose h1 { font-size: 32px; }
+      }
+      @media (max-width: 360px) {
+        .why-exist h2 { font-size: 26px; }
+        .article-copy .prose h1 { font-size: 28px; }
+        .article-copy .prose h2,
+        .article-cta-block h2 { font-size: 24px; }
+        .article-copy .prose p,
+        .article-copy .prose li { font-size: 17px; }
       }
       @media (min-width: 880px) {
         .why-exist { padding: 72px 0 76px; }
@@ -307,7 +359,10 @@ const EXTRA_CSS = `
           font-size: 12px;
           letter-spacing: 0.2em;
         }
-        .article-copy .prose p { font-size: 19px; }
+        .article-copy .prose p,
+        .article-copy .prose li { font-size: 19px; }
+        .article-copy .prose h2,
+        .article-cta-block h2 { font-size: 32px; }
       }
       @media (min-width: 720px) {
         .apply h1, .thanks h1 { font-size: 52px; }
@@ -479,9 +534,12 @@ export function renderMarkdown(source) {
     out.push("<p>" + inlineMarkdown(paragraph.join(" ")) + "</p>");
     paragraph = [];
   };
-  for (const line of lines) {
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
     if (!line.trim()) {
       flush();
+      i += 1;
       continue;
     }
     const heading = /^(#{1,3})\s+(.+)$/.exec(line);
@@ -489,71 +547,202 @@ export function renderMarkdown(source) {
       flush();
       const level = heading[1].length;
       out.push("<h" + level + ">" + inlineMarkdown(heading[2]) + "</h" + level + ">");
+      i += 1;
+      continue;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      flush();
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        items.push("<li>" + inlineMarkdown(lines[i].replace(/^[-*]\s+/, "")) + "</li>");
+        i += 1;
+      }
+      out.push("<ul>" + items.join("") + "</ul>");
       continue;
     }
     paragraph.push(line.trim());
+    i += 1;
   }
   flush();
   return out.join("\n");
 }
 
-const WHY_TITLE = "Your Tourism Business Could Be Affected by a Decision You Never Knew Was Being Made.";
-const WHY_DOCUMENT_TITLE = WHY_TITLE + " · " + SITE;
-const WHY_DESCRIPTION = "You work hard to keep visitors coming to Walton County. But who's paying attention to the local government decisions that could affect your business?";
-const WHY_EXISTS = "That's why Walton County Tourism Network exists.";
-const WHY_HOME_LEAD = "You're managing employees, handling guest requests, maintaining properties, and keeping your business competitive. Meanwhile, local government continues considering rules, fees, and spending decisions that could affect your livelihood.";
-const WHY_HOME_FOLLOW = "Often, the people most affected don't learn about proposed changes until the public discussion is nearly over.";
+function emphasizePullQuotes(html) {
+  return String(html ?? "").replace(
+    /<p><strong>([^<]+)<\/strong><\/p>/g,
+    '<p class="pull-quote"><strong>$1</strong></p>',
+  );
+}
+
+const WHY_TITLE = "Millions come to experience Walton County. Thousands of local businesses and workers help make that experience possible. Who's looking out for them?";
+const WHY_DOCUMENT_TITLE = "Our Why · " + SITE;
+const WHY_DESCRIPTION = WHY_TITLE;
+const WHY_EXISTS = "And for many of them, their livelihoods depend directly on decisions made by local government.";
+const WHY_HOME_LEAD = "When people think about Walton County tourism, they picture beautiful beaches, Scenic 30A, restaurants, vacation homes, outdoor activities, and the unique communities that make our area special.";
+const WHY_HOME_FOLLOW = "But behind every memorable vacation are local people working hard to make it happen.";
 const WHY_ARTICLE_MARKDOWN = [
   "# " + WHY_TITLE,
   "",
-  "**" + WHY_DESCRIPTION + "**",
+  "## Tourism Is More Than Visitors. It's People's Livelihoods.",
   "",
-  "Whether you own a vacation rental, manage properties, operate a restaurant, run a hotel, or provide services to visitors, your days are already full.",
+  "When people think about Walton County tourism, they picture beautiful beaches, Scenic 30A, restaurants, vacation homes, outdoor activities, and the unique communities that make our area special.",
   "",
-  "You're managing employees, handling guest requests, maintaining properties, paying expenses, and keeping your business competitive.",
+  "But behind every memorable vacation are local people working hard to make it happen.",
   "",
-  "You probably don't spend your evenings reviewing county agendas or reading proposed ordinances.",
+  "Restaurant owners. Hospitality workers. Vacation rental managers. Housekeepers. Maintenance companies. Golf cart rental businesses. Transportation providers. Retailers. Tour operators. Property owners. Countless small businesses.",
   "",
-  "But those proposals can have real consequences.",
+  "These are the people who help make Walton County a destination that visitors return to year after year.",
   "",
-  "New vacation rental restrictions. Higher registration fees. Changes to occupancy rules. Parking regulations. Beach access policies. Additional business requirements. Decisions about how tourism-related tax revenues are spent.",
+  "**And for many of them, their livelihoods depend directly on decisions made by local government.**",
   "",
-  "Each decision can affect operating costs, property rights, guest experiences, and the long-term health of Walton County's visitor economy.",
+  "Yet how many have the time to follow every county meeting, proposed ordinance, transportation change, or tourism-related regulation?",
   "",
-  "And often, the people most affected don't learn about proposed changes until the public discussion is nearly over.",
+  "## Why We Created Walton County Tourism Network",
   "",
-  "**That's the problem.**",
+  "Our tourism economy doesn't operate in isolation.",
   "",
-  "Tourism businesses are busy serving the very economy that supports thousands of local jobs. They can't realistically monitor every government proposal while managing the daily demands of their businesses.",
+  "Changes to beach access, parking, short-term rental policies, transportation, permitting, public infrastructure, and local regulations can affect businesses throughout the county.",
   "",
-  "Meanwhile, even relatively small regulatory changes can accumulate into substantial costs and restrictions over time.",
+  "A policy affecting one industry can quickly have consequences for others.",
   "",
-  "**" + WHY_EXISTS + "**",
+  "Consider the discussions about increasing speed limits on Scenic 30A.",
   "",
-  "We're building a network dedicated to keeping tourism-related businesses informed, increasing awareness of proposed policies, and ensuring that those who depend on our visitor economy have opportunities to participate in decisions affecting their future.",
+  "While a speed-limit adjustment might sound like a relatively minor transportation decision, it raised concerns about whether golf carts would remain permitted on affected portions of the roadway.",
   "",
-  "We believe responsible tourism and thriving local communities can coexist. We also believe regulations should be fair, government spending should be transparent, and the rights of property owners and businesses deserve consideration.",
+  "For golf cart rental companies, such a change could have significant consequences.",
   "",
-  "Not every proposed regulation is harmful. But every significant proposal deserves scrutiny, open discussion, and input from the people it affects.",
+  "But the effects could extend beyond golf cart rentals.",
   "",
-  "**You shouldn't find out about a new restriction when it's already too late to have your voice heard.**",
+  "Vacation rental companies, property owners, restaurants, and other businesses could also experience changes in how visitors travel and enjoy the area.",
   "",
-  "Our goal is simple: Help make sure you know what's coming before the decisions are final.",
+  "The important question isn't whether everyone should agree about speed limits.",
   "",
-  "Because protecting Walton County's tourism economy starts with knowing what's happening in Walton County.",
+  "It's whether the people potentially affected knew the proposal was being considered and had a meaningful opportunity to provide input.",
   "",
-  "**Walton County Tourism Network**",
+  "That's why this network exists.",
   "",
-  "*Connect. Advocate. Thrive.*",
+  "## Business Owners Shouldn't Be the Last to Know",
+  "",
+  "Too often, business owners learn about important policy decisions after public discussions have already taken place.",
+  "",
+  "Not because they don't care.",
+  "",
+  "Because they're busy.",
+  "",
+  "They're managing reservations, serving guests, preparing properties, maintaining equipment, hiring employees, and keeping their businesses operating.",
+  "",
+  "Attending every public meeting simply isn't realistic.",
+  "",
+  "We want to help bridge that information gap.",
+  "",
+  "Our purpose is to monitor issues affecting the tourism industry, share important information, connect stakeholders, and encourage participation before decisions are finalized.",
+  "",
+  "We're not here to fight every government proposal.",
+  "",
+  "We're here to help make sure proposed changes are understood, their potential consequences are considered, and the people affected have a voice.",
+  "",
+  "## Why Our Organizers Have Chosen to Remain Private",
+  "",
+  "We know some people have asked who is behind this organization.",
+  "",
+  "We understand the curiosity and recognize that trust and credibility matter.",
+  "",
+  "This network was created by local business owners who care deeply about Walton County and the industries that support our community.",
+  "",
+  "Our organizers aren't looking for publicity, political recognition, or personal attention.",
+  "",
+  "Unfortunately, discussions surrounding tourism, development, and local government can become highly contentious.",
+  "",
+  "We've seen how quickly legitimate policy disagreements can turn into personal criticism and online controversy.",
+  "",
+  "Many of our organizers would rather remain focused on their businesses, employees, customers, and the mission of this network than become involved in those disputes.",
+  "",
+  "For that reason, they've chosen not to publicly identify themselves at this time.",
+  "",
+  "That doesn't mean we're trying to avoid accountability for the information we share or the positions we take.",
+  "",
+  "We believe our work should be evaluated based on its accuracy, transparency about the issues, professionalism, and results.",
+  "",
+  "We're not creating anonymous Facebook accounts to attack people or argue about local politics.",
+  "",
+  "We're building a network of people who want to work constructively toward a stronger tourism economy.",
+  "",
+  "The mission matters more than personal recognition.",
+  "",
+  "## Protecting What Makes Walton County Special",
+  "",
+  "We recognize that tourism creates both opportunities and challenges.",
+  "",
+  "Visitors support businesses, jobs, and economic activity. At the same time, our communities must address transportation, infrastructure, environmental protection, neighborhood concerns, and quality of life.",
+  "",
+  "These are legitimate issues that deserve serious discussion.",
+  "",
+  "We believe tourism professionals should be part of those conversations.",
+  "",
+  "Not because their perspective is the only one that matters, but because their practical experience can help decision-makers understand how policies affect businesses, workers, residents, and visitors.",
+  "",
+  "Our goal isn't simply to attract more tourists.",
+  "",
+  "It's to help create a sustainable, responsible tourism economy that benefits Walton County and protects what makes it special.",
+  "",
+  "## What We're Working Toward",
+  "",
+  "We want a tourism industry that is informed, connected, and meaningfully represented in local decisions.",
+  "",
+  "That means encouraging:",
+  "",
+  "- Early communication about policies affecting tourism businesses.",
+  "- Input from tourism professionals before major decisions are made.",
+  "- Responsible transportation and visitor-access planning.",
+  "- Fair and reasonable regulations for tourism-related businesses.",
+  "- Thoughtful infrastructure improvements.",
+  "- Protection of Walton County's natural beauty and unique character.",
+  "- Collaboration between businesses, residents, and local government.",
+  "",
+  "We believe good decisions are made when the people affected have the opportunity to contribute.",
+  "",
+  "## We're Here for the Long Term",
+  "",
+  "We live here. We work here. We raise families here. We support local businesses.",
+  "",
+  "And like so many others, we LOVE Walton County.",
+  "",
+  "We want visitors to continue enjoying our communities while ensuring the residents, workers, and businesses that make the experience possible can thrive.",
+  "",
+  "We're not interested in online arguments or becoming another source of controversy.",
+  "",
+  "We're interested in being part of meaningful, constructive solutions.",
+  "",
+  "Because protecting Walton County's tourism economy means listening to the people who help make it work.",
 ].join("\n");
 
-const WHY_SIGNATURE = "<p><strong>Walton County Tourism Network</strong></p>";
-const WHY_SIGNATURE_LINK = '<p><strong><a href="https://waltontourism.org/">Walton County Tourism Network</a></strong></p>';
+const WHY_CTA_HEADING = "GET INVOLVED";
+const WHY_CTA_PARAGRAPHS = [
+  "If you own, manage, operate, or work in a business connected to Walton County's tourism industry, we invite you to become part of the conversation.",
+  "Stay informed. Connect with others. Help ensure your industry has a voice.",
+];
+const WHY_CTA_TAGLINE = "A Stronger Voice for the People Behind Walton County Tourism.";
+const WHY_CTA_BUTTON = "Join the Network";
 
 export function renderWhyArticleBody(markdown = WHY_ARTICLE_MARKDOWN) {
-  const html = renderMarkdown(markdown);
-  if (!html.includes(WHY_SIGNATURE)) return html;
-  return html.replace(WHY_SIGNATURE, WHY_SIGNATURE_LINK);
+  const html = emphasizePullQuotes(renderMarkdown(markdown));
+  if (html.includes("www.waltontourism.org")) throw new Error("redundant site url should be omitted");
+  if (/[\u2014\u2013]/.test(html) || /[\u2014\u2013]/.test(WHY_TITLE) || /[\u2014\u2013]/.test(WHY_DESCRIPTION)) {
+    throw new Error("article copy contains an em or en dash");
+  }
+  return html;
+}
+
+function renderWhyCta() {
+  const paragraphs = WHY_CTA_PARAGRAPHS.map(function (line) {
+    return "<p>" + escapeHtml(line) + "</p>";
+  }).join("\n          ");
+  return `<div class="article-cta-block">
+          <h2>${escapeHtml(WHY_CTA_HEADING)}</h2>
+          ${paragraphs}
+          <p class="cta-tagline"><strong>${escapeHtml(WHY_CTA_TAGLINE)}</strong></p>
+          <p class="article-cta"><a class="button" href="/join">${escapeHtml(WHY_CTA_BUTTON)}</a></p>
+        </div>`;
 }
 
 function canonical(path) {
@@ -573,7 +762,7 @@ function robotsTxt() {
 }
 
 function sitemapXml() {
-  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/why-we-exist</loc></url>\n</urlset>\n";
+  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/our-why</loc></url>\n</urlset>\n";
 }
 
 function jsonLd() {
@@ -612,6 +801,7 @@ function nav(home) {
           </button>
           <div id="site-nav-menu" class="nav-menu">
             <a href="${root}#about">About</a>
+            <a href="/our-why">Our Why</a>
             <a href="${root}#issues">Issues</a>
           </div>
           <a class="nav-login" href="${HUB_LOGIN_URL}">Login</a>
@@ -809,15 +999,15 @@ function homePage() {
         </div>
       </section>
 
-      <section class="why-exist" id="why-we-exist" aria-labelledby="why-exist-heading">
+      <section class="why-exist" id="our-why" aria-labelledby="why-exist-heading">
         <div class="container">
-          <p class="eyebrow">WHY WE EXIST</p>
+          <p class="eyebrow">OUR WHY</p>
           <h2 id="why-exist-heading">${escapeHtml(WHY_TITLE)}</h2>
           <div class="why-exist-copy">
             <p>${escapeHtml(WHY_HOME_LEAD)}</p>
             <p>${escapeHtml(WHY_HOME_FOLLOW)}</p>
             <p><strong>${escapeHtml(WHY_EXISTS)}</strong></p>
-            <a class="button" href="/why-we-exist">Learn Why We Exist <span aria-hidden="true">\u2192</span></a>
+            <a class="button" href="/our-why">Read Our Why <span aria-hidden="true">\u2192</span></a>
           </div>
         </div>
       </section>
@@ -928,18 +1118,18 @@ function whyWeExistPage() {
   const main = `
       <article class="container apply">
         <div class="apply-copy article-copy">
-          <p class="eyebrow">WHY WE EXIST</p>
+          <p class="eyebrow">OUR WHY</p>
           <div class="prose">
             ${renderWhyArticleBody()}
           </div>
-          <p class="article-cta"><a class="button" href="/join">Join the Network</a></p>
+          ${renderWhyCta()}
         </div>
       </article>`;
   return layout({
     title: WHY_DOCUMENT_TITLE,
     description: WHY_DESCRIPTION,
-    path: "/why-we-exist",
-    mainId: "why-we-exist",
+    path: "/our-why",
+    mainId: "our-why",
     main,
     home: false,
     indexable: true,
@@ -1298,7 +1488,10 @@ export default {
       });
     }
     if (path === "/index.html") return html(head ? null : homePage());
-    if (path === "/why-we-exist" || path === "/why-we-exist.html") return html(head ? null : whyWeExistPage());
+    if (path === "/why-we-exist" || path === "/why-we-exist.html") {
+      return Response.redirect(CANONICAL_ORIGIN + "/our-why", 301);
+    }
+    if (path === "/our-why" || path === "/our-why.html") return html(head ? null : whyWeExistPage());
     if (path === "/join" || path === "/join.html") return joinHtml(head ? null : joinPage(url.searchParams.get("ref")));
     if (path === "/login" || path === "/login.html") {
       return Response.redirect(HUB_LOGIN_URL, 302);

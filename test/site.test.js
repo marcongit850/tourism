@@ -270,7 +270,7 @@ test("robots.txt allows crawling and the sitemap uses the apex", async () => {
   const xml = await map.text();
   assert.match(xml, /<loc>https:\/\/waltontourism\.org\/<\/loc>/);
   assert.match(xml, /<loc>https:\/\/waltontourism\.org\/join<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/waltontourism\.org\/why-we-exist<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/waltontourism\.org\/our-why<\/loc>/);
   assert.equal(xml.includes("waltonbuildersnetwork.org"), false);
 });
 
@@ -335,13 +335,13 @@ test("unknown paths 404 and other methods are rejected", async () => {
 });
 
 test("every page header keeps Login visible and the other links behind a menu button", async () => {
-  for (const path of ["/", "/join", "/why-we-exist", "/received"]) {
+  for (const path of ["/", "/join", "/our-why", "/received"]) {
     const html = await (await get(path)).text();
     assert.match(html, /<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav-menu">/, path);
     assert.match(html, /id="site-nav-menu"/, path);
     assert.match(html, /class="nav-login" href="https:\/\/waltonleaders\.org\/login\/tourism">Login<\/a>/, path);
     assert.match(html, /href="\/join">Join the mission<\/a>/, path);
-    assert.match(html, /id="site-nav-menu" class="nav-menu">\s*<a href="(?:\/)?#about">About<\/a>\s*<a href="(?:\/)?#issues">Issues<\/a>/, path);
+    assert.match(html, /id="site-nav-menu" class="nav-menu">\s*<a href="(?:\/)?#about">About<\/a>\s*<a href="\/our-why">Our Why<\/a>\s*<a href="(?:\/)?#issues">Issues<\/a>/, path);
     assert.equal(html.includes("onclick="), false, path);
     assert.equal(html.includes("onkeydown="), false, path);
     assert.equal(html.includes("onkeyup="), false, path);
