@@ -1,4 +1,14 @@
 import { EmailMessage } from "cloudflare:email";
+import {
+  FOOTER_GUIDELINES_CSS,
+  JOIN_QUESTIONS_CSS,
+  JOIN_QUESTIONS_HTML,
+  JOIN_QUESTIONS_SCRIPT,
+  TOURISM_SITE,
+  joinAnswersEmailLines,
+  renderGuidelinesMain,
+  validateJoinAnswers,
+} from "./join-questions.js";
 
 // Set PREVIEW to false at launch. That is the only indexing switch:
 // noindex header, robots meta, and robots.txt all follow it.
@@ -496,6 +506,8 @@ const EXTRA_CSS = `
         .nav-toggle { display: none; }
         .nav-menu { display: contents; }
       }
+${JOIN_QUESTIONS_CSS}
+${FOOTER_GUIDELINES_CSS}
 `;
 
 function escapeHtml(value) {
@@ -762,7 +774,7 @@ function robotsTxt() {
 }
 
 function sitemapXml() {
-  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/our-why</loc></url>\n</urlset>\n";
+  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/our-why</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/member-guidelines</loc></url>\n</urlset>\n";
 }
 
 function jsonLd() {
@@ -896,7 +908,7 @@ function footer() {
           </div>
         </div>
         <div class="footer-bottom">
-          <span>Walton County Tourism Network · Walton County, Florida</span>
+          <span class="footer-meta"><span>Walton County Tourism Network · Walton County, Florida</span> <a class="footer-guidelines" href="/member-guidelines">Member Guidelines</a></span>
           <div class="footer-socials">
             <a class="footer-social" href="https://www.facebook.com/groups/waltontourism" target="_blank" rel="noopener noreferrer" aria-label="Walton County Tourism Network Facebook group">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 13.5h2.75l.42-2.88H14V8.79c0-.79.22-1.33 1.35-1.33H17.5V4.82A18.3 18.3 0 0 0 14.86 4C12.15 4 10.25 5.66 10.25 8.45v2.17H7.5v2.88h2.75V20h3.75z"/></svg>
@@ -1136,6 +1148,18 @@ function whyWeExistPage() {
   });
 }
 
+function memberGuidelinesPage() {
+  return layout({
+    title: "Member Guidelines · " + SITE,
+    description: "How members of " + SITE + " work together, including confidentiality, conduct, and how the network speaks.",
+    path: "/member-guidelines",
+    mainId: "member-guidelines",
+    main: renderGuidelinesMain(TOURISM_SITE),
+    home: false,
+    indexable: true,
+  });
+}
+
 const REFERRAL_CODE = /^[abcdefghjkmnpqrstuvwxyz23456789]{8}$/;
 
 function referralCode(value) {
@@ -1193,8 +1217,10 @@ function joinPage(ref) {
           <label>Tell us a bit about yourself <span style="font-weight:400;letter-spacing:0;">(optional)</span>
             <textarea name="about" rows="5" placeholder="Who you are, the work you do, and why you want an advocacy group that will stand up for tourism businesses."></textarea>
           </label>
+${JOIN_QUESTIONS_HTML}
           <button class="button" type="submit">Submit application</button>
         </form>
+        ${JOIN_QUESTIONS_SCRIPT}
       </section>`;
   return layout({
     title: "Request membership · Walton County Tourism Network",
@@ -1424,7 +1450,8 @@ export default {
         const years = field(form, "years_in_walton");
         const website = field(form, "website");
         const about = String(form.get("about") || "").trim();
-        if (!name || !isEmail(email) || !phone || !company || !role || !industry || !years) {
+        const answers = validateJoinAnswers(form);
+        if (!name || !isEmail(email) || !phone || !company || !role || !industry || !years || answers.error) {
           return text(400, "Please fill in all required fields with a valid email.");
         }
         await sendMail(
@@ -1445,6 +1472,8 @@ export default {
             "",
             "About:",
             about || "(not provided)",
+            "",
+            ...joinAnswersEmailLines(answers.value),
           ].join("\n")
         );
         const hubForward = forwardJoinApplication(env, {
@@ -1453,7 +1482,7 @@ export default {
           email,
           submitted_at: new Date().toISOString(),
           source_url: url.origin + url.pathname,
-          fields: formFields(form),
+          fields: { ...formFields(form), ...answers.value },
           ref: field(form, "ref"),
         });
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(hubForward);
@@ -1492,6 +1521,7 @@ export default {
       return Response.redirect(CANONICAL_ORIGIN + "/our-why", 301);
     }
     if (path === "/our-why" || path === "/our-why.html") return html(head ? null : whyWeExistPage());
+    if (path === "/member-guidelines" || path === "/member-guidelines.html") return html(head ? null : memberGuidelinesPage());
     if (path === "/join" || path === "/join.html") return joinHtml(head ? null : joinPage(url.searchParams.get("ref")));
     if (path === "/login" || path === "/login.html") {
       return Response.redirect(HUB_LOGIN_URL, 302);
