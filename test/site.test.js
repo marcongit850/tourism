@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { sampleJoinFormFields } from "../src/join-questions.js";
 const { default: worker } = await import("../src/index.js");
 
 const src = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
@@ -225,6 +226,7 @@ test("join validation, honeypot, mail, and send failure", async () => {
     years_in_walton: "12 years",
     website: "",
     about: "I want a group that will push back when fees land on restaurants.",
+    ...sampleJoinFormFields(),
   }, good);
   assert.equal(sent.status, 303);
   assert.equal(good.sent.length, 1);
@@ -378,6 +380,7 @@ const JOIN_FIELDS = {
   website: "",
   about: "I want a group that will push back when fees land on restaurants.",
   company_fax: "",
+  ...sampleJoinFormFields(),
 };
 
 test("a valid join is emailed and forwarded to the hub", async () => {
@@ -414,7 +417,11 @@ test("a valid join is emailed and forwarded to the hub", async () => {
     assert.equal(body.source_url, APEX + "/join");
     assert.match(body.submitted_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     assert.equal(body.ref, "");
-    assert.deepEqual(body.fields, JOIN_FIELDS);
+    assert.match(body.fields.guidelines_agreed_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    const { guidelines_agreed_at, office_details, ...rest } = body.fields;
+    assert.deepEqual(rest, JOIN_FIELDS);
+    assert.equal(office_details, "");
+    assert.equal(body.fields.guidelines_agreed, "Yes");
     release();
     await Promise.all(ctx.jobs);
   } finally {
