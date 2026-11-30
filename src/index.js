@@ -22,7 +22,7 @@ const ORIGIN = "https://cdn.jsdelivr.net/gh/marcongit850/builders@5fb1f681f9f25a
 const TO = "marc@whpinc.com";
 const FROM = "hello@waltontourism.org";
 const FROM_NAME = "Walton County Tourism Network";
-const HUB_LOGIN_URL = "https://waltonleaders.org/login/tourism";
+const HUB_LOGIN_URL = "https://waltontourism.org/login";
 const SITE = "Walton County Tourism Network";
 const DESCRIPTION = "Walton County Tourism Network is an independent advocacy group for businesses that depend on tourism, giving them a unified voice in Walton County.";
 
