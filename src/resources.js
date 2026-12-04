@@ -309,38 +309,20 @@ export function withResourcesNav(html) {
 }
 
 // Business publishes src/resources-data.json at RESOURCES_URL.
-// Builders and Tourism fetch that URL. This bundled copy is used only when the live file is unavailable.
+// Read that live file on each view. Do not keep it in caches.default.
+// A one-hour cache of this URL kept the previous meeting types after the
+// live file changed. The bundled copy is used only when the live file cannot be read.
 export async function loadSharedResources(fetchImpl = fetch) {
-  const cacheKey = new Request(RESOURCES_URL);
-  try {
-    if (typeof caches !== "undefined" && caches.default) {
-      const hit = await caches.default.match(cacheKey);
-      if (hit) {
-        const cached = await hit.json();
-        if (cached?.kind === "walton-county-resources" && Array.isArray(cached.commissioners?.people)) return cached;
-      }
-    }
-  } catch {
-    // A missing cache should not block the page.
-  }
   try {
     const response = await fetchImpl(RESOURCES_URL, {
       headers: { Accept: "application/json" },
+      cache: "no-store",
       signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return RESOURCES;
     const data = await response.json();
     if (!data || data.kind !== "walton-county-resources" || !Array.isArray(data.commissioners?.people)) {
       return RESOURCES;
-    }
-    try {
-      if (typeof caches !== "undefined" && caches.default) {
-        await caches.default.put(cacheKey, new Response(JSON.stringify(data), {
-          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" },
-        }));
-      }
-    } catch {
-      // Caching is optional.
     }
     return data;
   } catch {
