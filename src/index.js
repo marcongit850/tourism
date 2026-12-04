@@ -9,6 +9,7 @@ import {
   renderGuidelinesMain,
   validateJoinAnswers,
 } from "./join-questions.js";
+import { loadSharedResources, renderResourcesArticle } from "./resources.js";
 
 // Set PREVIEW to false at launch. That is the only indexing switch:
 // noindex header, robots meta, and robots.txt all follow it.
@@ -774,7 +775,7 @@ function robotsTxt() {
 }
 
 function sitemapXml() {
-  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/our-why</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/member-guidelines</loc></url>\n</urlset>\n";
+  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>" + CANONICAL_ORIGIN + "/</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/join</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/our-why</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/member-guidelines</loc></url>\n  <url><loc>" + CANONICAL_ORIGIN + "/resources</loc></url>\n</urlset>\n";
 }
 
 function jsonLd() {
@@ -815,6 +816,7 @@ function nav(home) {
             <a href="${root}#about">About</a>
             <a href="/our-why">Our Why</a>
             <a href="${root}#issues">Issues</a>
+            <a href="/resources">Resources</a>
           </div>
           <a class="nav-login" href="${HUB_LOGIN_URL}">Login</a>
           <a class="button" href="/join">Join the mission</a>
@@ -1143,6 +1145,18 @@ function whyWeExistPage() {
     path: "/our-why",
     mainId: "our-why",
     main,
+    home: false,
+    indexable: true,
+  });
+}
+
+function resourcesPage(data) {
+  return layout({
+    title: "Resources · " + SITE,
+    description: "Official Walton County meeting, budget, commissioner, and board contacts, in one public list.",
+    path: "/resources",
+    mainId: "resources",
+    main: renderResourcesArticle(data),
     home: false,
     indexable: true,
   });
@@ -1525,6 +1539,10 @@ export default {
     }
     if (path === "/our-why" || path === "/our-why.html") return html(head ? null : whyWeExistPage());
     if (path === "/member-guidelines" || path === "/member-guidelines.html") return html(head ? null : memberGuidelinesPage());
+    if (path === "/resources" || path === "/resources.html") {
+      const data = await loadSharedResources();
+      return html(head ? null : resourcesPage(data));
+    }
     if (path === "/join" || path === "/join.html") return joinHtml(head ? null : joinPage(url.searchParams.get("ref")));
     if (path === "/login" || path === "/login.html") {
       return Response.redirect(HUB_LOGIN_URL, 302);
